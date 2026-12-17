@@ -732,7 +732,7 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 #app .eyebrow:before{background:#07b7b9}
 #app .h2,#app h3{color:#102851}
 #app .lead,#app .app-feats p{color:#425774}
-#app .app-meta{color:#526883;line-height:1.6}
+#app .app-meta{color:#526883;line-height:1.6;text-wrap:balance}
 #app .app-feats li{align-items:flex-start;gap:16px}
 #app .app-feats .bdg{margin-top:1px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none}
 #app .app-feats .ic{width:28px;height:28px;stroke-width:1.5}
@@ -845,11 +845,11 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 #videos .vt-head{margin-bottom:20px}
 #videos .vt-head h2{text-wrap:balance}
 #videos .vt-head p{margin-top:12px}
-#videos .academy{--w:clamp(194px,19.2vw,254px);--spread:calc(var(--w)*1.56);margin:6px auto 48px}
+#videos .academy{--w:clamp(194px,19.2vw,254px);--spread:calc(var(--w)*1.49);margin:6px auto 48px}
 #videos .shelf-stage{position:relative;isolation:isolate}
 #videos .shelf-stage:before{content:"";position:absolute;inset:22% 5% 1%;z-index:-1;background:radial-gradient(ellipse 50% 40% at 50% 72%,#b8d6fb82,transparent 100%)}
 #videos .shelf-ring{height:calc(var(--w)*1.34 + 80px);position:relative;perspective:1200px;perspective-origin:50% 42%;touch-action:pan-y pinch-zoom;user-select:none;-webkit-user-select:none;cursor:grab;overflow:clip}
-#videos .shelf-ring .course{position:absolute;top:49%;left:50%;width:var(--w);height:calc(var(--w)*1.34);border:none;border-radius:0;background:none;box-shadow:none;display:block;transform-style:preserve-3d;padding:0;cursor:pointer;-webkit-user-drag:none;--thickness:calc(var(--w)*.105);--letter:#054c4e;--cover:#d1ffef;--cloth:#6ce0c5;--binding:#139880}
+#videos .shelf-ring .course{position:absolute;top:49%;left:50%;width:var(--w);height:calc(var(--w)*1.34);border:none;border-radius:0;background:none;box-shadow:none;display:block;transform-style:preserve-3d;padding:0;cursor:pointer;-webkit-user-drag:none;--thickness:calc(var(--w)*.127);--letter:#054c4e;--cover:#d1ffef;--cloth:#6ce0c5;--binding:#139880}
 #videos .shelf-ring.turning,#videos .shelf-ring.turning .course{cursor:grabbing}
 #videos .shelf-ring .course[data-key=basic]{--letter:#6a360c;--cover:#fff0cc;--cloth:#ffc665;--binding:#c98128}
 #videos .shelf-ring .course[data-key=rehab]{--letter:#412783;--cover:#efecff;--cloth:#bba3ff;--binding:#7553c4}
@@ -862,12 +862,13 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 .book-cover::after{content:"";position:absolute;top:39%;width:160%;height:85%;left:-30%;border-radius:50%;border-top:1px solid #ffffffd0;background:linear-gradient(180deg,#ffffff6b,transparent 50%);transform:rotate(-24deg)}
 .book-back{background:var(--binding);transform:translateZ(calc(-1 * var(--thickness)));box-shadow:0 20px 23px -11px #1836683d,0 5px 9px #18366822}
 .book-spine{top:0;bottom:0;left:1px;width:var(--thickness);border-radius:3px;background:linear-gradient(90deg,var(--binding),var(--cloth) 69%,var(--binding));transform-origin:left center;transform:rotateY(90deg)}
-.book-paper{top:1.1%;height:97.8%;right:1px;width:var(--thickness);background:repeating-linear-gradient(90deg,#f7f9ff,#fff 1px,#b9c9db 2px);border:1px solid #a3b4c8;transform:rotateY(-90deg);transform-origin:right center}
+.book-spine:after{content:"";position:absolute;inset:6% 13%;border-block:3px double #ffffffa8}
+.book-paper{top:1.1%;height:97.8%;right:1px;width:var(--thickness);background:repeating-linear-gradient(90deg,#e6ebf3,#fff 1px,#afc0d5 2px);border:1px solid #a3b4c8;transform:rotateY(-90deg);transform-origin:right center}
 .book-edge{bottom:2px;left:2px;right:2px;height:var(--thickness);background:repeating-linear-gradient(0deg,#e9f0f8,#eff6ff 1px,#b6c3d4 2px);transform-origin:center bottom;transform:rotateX(90deg)}
 .book-imprint,.book-bottom,.book-name,.book-image{position:relative;z-index:2}
 .book-imprint{display:flex;align-items:center;justify-content:space-between;font:700 calc(var(--w)*.04)/1 Arial,sans-serif;letter-spacing:.11em}
 .volume{font:600 calc(var(--w)*.056)/1 "Pretendard Variable",Arial,sans-serif;letter-spacing:.03em}
-.book-name{display:block;margin-top:7%;font-size:calc(var(--w)*.097);line-height:1.2;font-weight:760;letter-spacing:-.053em;white-space:nowrap}
+.book-name{display:block;margin-top:7%;font-size:calc(var(--w)*.095);line-height:1.2;font-weight:760;letter-spacing:-.053em;white-space:nowrap}
 .book-image{width:90%;flex:1;min-height:0;margin:3% auto;object-fit:contain;filter:drop-shadow(0 9px 9px #173c7526)}
 .book-bottom{display:flex;align-items:center;justify-content:space-between;border-top:1px solid #17324c32;padding-top:7%;font-size:calc(var(--w)*.059);line-height:1.2;font-weight:650}
 .open-course:after{content:"↗";font-family:Arial,sans-serif;padding-left:4px}
@@ -1557,7 +1558,7 @@ document.addEventListener('click',function(e){if(!e.target.closest('.np-dot'))hi
     books.forEach((a,i)=>{
       const ang=(i-t)*Math.PI/2, x=Math.sin(ang), z=Math.cos(ang);
       const visible=z>-.66;
-      const spin=-x*23+z*10;
+      const spin=x*18+z*16;
       a.style.transform='translate3d(calc(-50% + var(--spread) * '+x.toFixed(5)+'),-50%,'+Math.round((z-1)*228)+'px) rotateY('+spin.toFixed(3)+'deg) rotateX(2deg)';
       a.style.zIndex=String(Math.round(100+z*88));
       a.style.opacity=String(Math.max(0,Math.min(1,(z+.68)*1.42)));
@@ -1620,7 +1621,18 @@ document.addEventListener('click',function(e){if(!e.target.closest('.np-dot'))hi
   }
   for(const ev of ['pointercancel','pointerup','lostpointercapture','pointerleave'])ring.addEventListener(ev,release);
   ring.addEventListener('click',e=>{if(e.detail&&performance.now()<blockClick){e.preventDefault();e.stopPropagation()}},true);
-  draw(0);announce();
+  // Each history entry remembers only the selected course (no tracking or storage).
+  ring.addEventListener('click',e=>{
+    const link=e.target.closest('a.course');
+    if(!link||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
+    try{history.replaceState({...history.state,book:link.dataset.key},'')}catch(_){}
+  });
+  function restore(){
+    const i=books.findIndex(a=>a.dataset.key===history.state?.book);
+    cancelAnimationFrame(token);goal=Math.max(i,0);draw(goal);announce();
+  }
+  window.addEventListener('pageshow',e=>{if(e.persisted)restore()});
+  restore();
 })();
 
 </script>
