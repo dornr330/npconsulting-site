@@ -39,74 +39,92 @@ e = lambda s: html.escape(str(s), quote=True)
 
 
 # ---------------------------------------------------------------- data
-def parse_title(title):
-    """채널 제목 규칙에 맞춰 시리즈·기준번호·질문·답·기준명을 나눕니다. 규칙에 안 맞으면 None."""
-    title = re.sub(r'\s+', ' ', title).strip()
-    if ' | ' not in title:
-        return None
-    left, right = [x.strip() for x in title.split(' | ', 1)]
-    right = re.sub(r'\s*조사항목·규정 핵심 정리$|\s*\[4주기 요양병원 인증 기본강의\]$', '', right).strip()
-    m = re.match(r'\[기본인증제 ([^\]]+)\]\s*(.*)', left)
-    if m:
-        code = m.group(1).strip()
-        ch = 0 if code == '개요' else int(code.split('.')[0])
-        return dict(s='basic', c=code, q=m.group(2), a='', i=right, ch=ch)
-    if '손위생' in left and '앱' in left:
-        return dict(s='app', c='', q=left, a='', i=right, ch='app')
-    m = re.match(r'(\d+(?:\.\d+)+)\s+(.*)', right)
-    if m:
-        code, item = m.group(1), m.group(2)
-        qa = re.match(r'(.*?\?)\s*(.*)', left)
-        q, a = (qa.group(1), qa.group(2)) if qa else (left, '')
-        return dict(s='c4', c=code, q=q, a=a, i=item, ch=int(code.split('.')[0]))
-    return None
+COURSES = {
+    'c4': ('요양병원 4주기','요양병원', '4주기', '#14665b','#e7f4ef','M5 33V11H19V33M19 17H32V33M2 33H36M10 17H14M12 15V19M10 24H14M24 23H27M24 28H27M11 33V29H14V33'),
+    'basic': ('기본인증제','기본인증제','', '#875613','#fcf1db','M13 7H7V34H31V7H25M14 5H24V11H14ZM12 18L15 21L20 15M23 19H26M12 26L15 29L20 23M23 27H26'),
+    'rehab': ('재활의료기관 2주기','재활의료기관','2주기','#5d4a9e','#f0ecfc','M18 7a3 3 0 1 0 6 0a3 3 0 1 0-6 0M5 12L18 14L32 8M18 14L16 23L9 33M16 23L25 24L29 33'),
+    'acute': ('급성기병원 5주기','급성기병원','5주기','#235aa1','#e6f0fc','M4 18C0 7 11 1 19 10C27 1 38 7 34 18M6 24L19 35L32 24M2 20H12L16 14L21 26L25 20H36'),
+}
+for key,(name,*_) in COURSES.items():
+    SERIES.setdefault(key,{})['short']=name
+CHAPTERS['rehab']={i:(label,'') for i,(label,_) in CHAPTERS['c4'].items()}
+CHAPTERS['acute']={i:(label,'') for i,(label,_) in CHAPTERS['basic'].items() if i}
+CHAPTERS['acute'][13]=('성과관리','')
+for key in COURSES:
+    CHAPTERS[key]['st']=('시스템 추적조사','')
+    CHAPTERS[key][0]=('기초교육·개요','')
+    CHAPTERS[key]['extra']=('기타 강의','')
+CHAPTERS['acute']['intro']=('주기별 변경 사항','')
+CHAPTERS['rehab']['intro']=('장별 핵심 요약','')
 
+def parse_title(title):
+    t=re.sub(r'\s+', ' ', title).strip()
+    left,_,item=t.replace('｜','|').partition('|')
+    left,item=left.strip(),item.strip()
+    tag=re.match(r'^\[([^]]+)\]\s*(.*)',left)
+    prefix,q=tag.groups() if tag else ('',left)
+    key=re.sub(r'\s','',prefix or t)
+    if '재활' in key and '2주기' in key: s='rehab'
+    elif '급성기' in key and '5주기' in key: s='acute'
+    elif '기본인증' in key: s='basic'
+    elif '요양' in key and '4주기' in key: s='c4'
+    elif '손위생' in left and '앱' in left:
+        return dict(s='app',c='',ch='app',q=left,i=item,a='')
+    elif not tag and re.match(r'^\d+\.\d+\s',item) and '주기' not in t: s='c4'
+    else: return None
+    src=prefix or t
+    code=re.search(r'\d+(?:\.\d+)+(?:[·,]\s*\d+(?:\.\d+)+)*',prefix)
+    if not code: code=re.match(r'^(\d+(?:\.\d+)+)(?=\s|$)',item)
+    seq=re.search('[①-⑳]',src)
+    if re.search(r'\bST\b|시스템 추적조사',src,re.I): ch,c='st','ST'+(seq[0] if seq else '')
+    elif code: c=code[0];ch=int(c.split('.')[0])
+    elif seq: ch,c='intro',seq[0]
+    elif re.search('개요|기초교육|알아보기',src): ch,c=0,'개요' if '개요' in src else '기초교육'
+    else: ch,c='extra','특강'
+    if ch=='intro' and ch not in CHAPTERS[s]: ch=0
+    if code: item=re.sub('^'+re.escape(c)+r'\s+', '', item)
+    return dict(s=s,ch=ch,c=c,q=q or t,i=item,a='')
 
 def norm(s):
     return re.sub(r'\s|#shorts', '', s, flags=re.I)
 
+def ingest(videos,entries):
+    known={v['id'] for v in videos}|{v.get('sh') for v in videos}
+    top=min((v['n'] for v in videos),default=0)
+    count=0
+    for vid,title,pub in reversed(entries):
+        if not re.fullmatch(r'[\w-]{11}',vid,re.ASCII) or vid in known or re.search('#(?:shorts?|쇼츠)',title,re.I): continue
+        p=parse_title(title)
+        if not p: continue
+        top-=1
+        videos.append(dict(id=vid,d='',**p,n=top,date=pub))
+        known.add(vid)
+        count+=1
+    for vid,title,_ in entries:
+        if vid in known or not re.search('#(?:shorts?|쇼츠)',title,re.I) or not re.fullmatch(r'[\w-]{11}',vid,re.ASCII): continue
+        k=norm(re.sub(r'\[[^]]+\]|#(?:shorts?|쇼츠)','',title,flags=re.I))[:12]
+        hits=[v for v in videos if len(k)>=7 and norm(v['q']).startswith(k)]
+        if len(hits)==1 and not hits[0].get('sh'): hits[0]['sh']=vid
+    return count
 
 def update_from_rss(videos):
-    url = f'https://www.youtube.com/feeds/videos.xml?channel_id={CHANNEL_ID}'
-    req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0 (npconsulting.biz video sync)'})
-    xml_text = urllib.request.urlopen(req, timeout=30).read()
-    ns = {'a': 'http://www.w3.org/2005/Atom', 'yt': 'http://www.youtube.com/xml/schemas/2015'}
-    entries = []
-    for en in ET.fromstring(xml_text).findall('a:entry', ns):
-        entries.append((en.find('yt:videoId', ns).text, en.find('a:title', ns).text or '', (en.find('a:published', ns).text or '')[:10]))
-    known = {v['id'] for v in videos}
-    known_shorts = {v.get('sh') for v in videos}
-    added = 0
-    top = min((v['n'] for v in videos), default=0)
-    # 오래된 것부터 추가해야 최신 영상이 맨 앞(n이 가장 작음)에 옵니다
-    for vid, title, pub in reversed(entries):
-        if vid in known or vid in known_shorts or re.search(r'#shorts', title, re.I):
-            continue
-        p = parse_title(title)
-        if not p:
-            continue
-        top -= 1
-        videos.append(dict(id=vid, d='', **p, n=top, date=pub))
-        added += 1
-    # 쇼츠를 본편에 연결 (질문 앞부분이 같으면 짝)
-    for vid, title, _ in entries:
-        if not re.search(r'#shorts', title, re.I) or vid in known_shorts:
-            continue
-        k = norm(title)[:8]
-        for v in videos:
-            if 'sh' not in v and norm(v['q']).startswith(k):
-                v['sh'] = vid
-                break
-    return added
+    ns={'a':'http://www.w3.org/2005/Atom','yt':'http://www.youtube.com/xml/schemas/2015'}
+    for param in ['channel_id='+CHANNEL_ID,'playlist_id=UU'+CHANNEL_ID[2:]]:
+        try:
+            req=urllib.request.Request('https://www.youtube.com/feeds/videos.xml?'+param,headers={'User-Agent':'Mozilla/5.0 (npconsulting.biz video sync)'})
+            with urllib.request.urlopen(req,timeout=25) as res:
+                feed=ET.fromstring(res.read())
+            entries=[tuple(en.findtext(k,'',ns) for k in ('yt:videoId','a:title','a:published')) for en in feed.findall('a:entry',ns)]
+            if not entries: raise ValueError('빈 피드')
+            return ingest(videos,entries)
+        except Exception as err:
+            print('::warning::유튜브 피드 확인 실패',err)
+    raise RuntimeError('유튜브 갱신 실패: 기존 페이지 유지')
 
-
-# ---------------------------------------------------------------- helpers
 def code_key(v):
-    c = v['c']
-    if not c or c == '개요':
-        return (-1,)
-    return tuple(int(x) for x in c.split('.'))
-
+    ch=v['ch']
+    rank={'intro':0.5,'st':100,'extra':101,'app':102}.get(ch,ch)
+    return (rank,tuple(map(int,re.findall(r'\d+',v['c']))),v['c'],-v['n'])
 
 def watch_url(v, chapter_list=True):
     pl = CHAPTERS.get(v['s'], {}).get(v['ch'], ('', ''))[1] if chapter_list else ''
@@ -128,9 +146,9 @@ def card(v, lazy=True):
     ans = f'<p class="vc-ans"><b>답</b>{e(v["a"])}</p>' if v['a'] else ''
     dur = f'<span class="vc-dur">{e(v["d"])}</span>' if v.get('d') else ''
     short = (f'<a class="vc-short" href="https://www.youtube.com/shorts/{v["sh"]}" target="_blank" rel="noopener">'
-             f'{yt_icon(14)}1분 쇼츠로 보기</a>') if v.get('sh') else ''
+             f'{yt_icon(14)}쇼츠 보기</a>') if v.get('sh') else ''
     lazy_attr = ' loading="lazy"' if lazy else ''
-    search = ' '.join([v['q'], v['a'], v['i'], v['c'], chapter_name(v), sname]).lower()
+    search = ' '.join([v['q'], v['a'], v['i'], v['c'], chapter_name(v), sname, str(v['ch'])+'장' if isinstance(v['ch'],int) and v['ch'] else '', {'rehab':'재활 2주기','acute':'급성기 5주기','c4':'요양 4주기'}.get(v['s'],'')]).lower()
     return (f'<article class="vc" data-s="{v["s"]}" data-ch="{v["s"]}-{v["ch"]}" data-n="{v["n"]}" data-k="{e(search)}">'
             f'<a class="vc-link" href="{e(watch_url(v))}" target="_blank" rel="noopener" aria-label="{e(v["q"])} - 유튜브에서 보기">'
             f'<span class="vc-thumb"><img src="https://i.ytimg.com/vi/{v["id"]}/mqdefault.jpg" alt="" width="320" height="180"{lazy_attr}>'
@@ -140,258 +158,36 @@ def card(v, lazy=True):
 
 
 # ---------------------------------------------------------------- videos.html
-PAGE_CSS = r'''
-:root{--ink:#1F1D17;--paper:#FFFFFF;--stone:#F2F2EF;--line:#E3E1DA;--muted:#6B675C;--brass:#93762A;--brass-hi:#D2B65C;--wrap:1240px;--gut:32px}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth;scroll-padding-top:150px}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:"Pretendard Variable",Pretendard,-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-size:16px;line-height:1.6;letter-spacing:-0.01em;word-break:keep-all;-webkit-font-smoothing:antialiased}
-a{color:inherit}button{font:inherit;color:inherit}
-h1,h2,h3,p{margin:0}
-:focus-visible{outline:2px solid var(--brass);outline-offset:3px;border-radius:6px}
-.wrap{max-width:var(--wrap);margin:0 auto;padding:0 var(--gut)}
-.hd{position:sticky;top:0;z-index:40;background:rgba(255,255,255,.88);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
-.hd-in{height:68px;display:flex;align-items:center;gap:24px}
-.hd img{height:28px;width:auto}
-.hd-nav{margin-left:auto;display:flex;gap:22px;font-size:15px;font-weight:600}
-.hd-nav a{text-decoration:none;color:#45423A}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:48px;padding:0 20px;border-radius:999px;font-size:15px;font-weight:700;text-decoration:none;border:0;cursor:pointer}
-.btn-sub{background:#FF0033;color:#fff}.btn-sub:hover{background:#E0002D}
-.btn-sub .yt path:first-child{fill:#fff}.btn-sub .yt path:last-child{fill:#FF0033}
-.btn-ink{background:var(--ink);color:#fff}
-.btn-line{border:1px solid #CFCBBF;background:#fff}
-.hd .btn{min-height:40px;padding:0 16px;font-size:14px}
-.top{padding:60px 0 40px}
-.top-in{display:grid;grid-template-columns:6fr 6fr;gap:28px 56px;align-items:end}
-.top h1{font-size:clamp(34px,4.6vw,58px);font-weight:700;line-height:1.15;letter-spacing:-0.05em}
-.top-lead{margin-top:16px;font-size:18px;color:var(--muted);max-width:30em}
-.top-cta{margin-top:28px;display:flex;flex-wrap:wrap;gap:10px}
-.series{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.sc{display:flex;flex-direction:column;gap:6px;padding:22px;border-radius:22px;border:1px solid var(--line);background:#fff;text-align:left;cursor:pointer;transition:border-color .15s,background-color .15s}
-.sc:hover{border-color:#CDBF94}
-.sc[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.sc-num{font-size:34px;font-weight:700;letter-spacing:-0.05em;line-height:1}
-.sc-num small{font-size:16px;margin-left:2px}
-.sc b{font-size:16px;letter-spacing:-0.03em;line-height:1.4}
-.sc span{font-size:13px;color:var(--muted)}
-.sc[aria-pressed=true] span{color:#BDB8A8}
-.bar{position:sticky;top:68px;z-index:30;background:rgba(255,255,255,.95);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
-.bar-in{display:flex;flex-direction:column;gap:10px;padding-top:12px;padding-bottom:12px}
-.bar-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.search{flex:1 1 300px;min-width:0;display:flex;align-items:center;gap:10px;min-height:46px;padding:0 16px;border:1px solid #D6D3C9;border-radius:12px;background:#fff}
-.search input{flex:1;border:0;outline:0;font:inherit;font-size:16px;background:transparent;min-width:0}
-.search svg{color:var(--muted);flex:0 0 auto}
-.seg{display:inline-flex;padding:4px;border-radius:12px;background:var(--stone)}
-.seg button{min-height:38px;padding:0 14px;border:0;border-radius:9px;background:transparent;font-size:14px;font-weight:600;color:#4A473E;cursor:pointer}
-.seg button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(31,29,23,.15)}
-.chips{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
-.chips::-webkit-scrollbar{display:none}
-.chip{flex:0 0 auto;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:#fff;font-size:14px;font-weight:600;color:#4A473E;cursor:pointer;white-space:nowrap}
-.chip small{margin-left:6px;font-weight:700;color:var(--brass)}
-.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
-.chip[aria-pressed=true] small{color:var(--brass-hi)}
-.res{padding:24px 0 72px}
-.res-count{font-size:15px;color:var(--muted);margin-bottom:8px}
-.res-count b{color:var(--ink)}
-.grp{padding-top:28px}
-.grp[hidden]{display:none}
-.grp-hd{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px;padding-bottom:14px;margin-bottom:20px;border-bottom:2px solid var(--ink)}
-.grp-hd h2{font-size:22px;font-weight:700;letter-spacing:-0.04em}
-.grp-hd h2 span{font-size:14px;font-weight:700;color:var(--brass);margin-right:8px}
-.grp-hd h2 small{font-size:14px;font-weight:600;color:var(--muted);margin-left:8px}
-.grp-pl{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:700;text-decoration:none;color:#4A473E;min-height:36px}
-.grp-pl:hover{color:var(--ink);text-decoration:underline}
-.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:30px 20px}
-.vc{display:flex;flex-direction:column;gap:8px;min-width:0}
-.vc[hidden]{display:none}
-.vc-link{display:flex;flex-direction:column;gap:10px;text-decoration:none}
-.vc-thumb{position:relative;display:block;aspect-ratio:16/9;border-radius:14px;overflow:hidden;background:var(--stone)}
-.vc-thumb img{width:100%;height:100%;object-fit:cover;transition:transform .35s}
-.vc-link:hover .vc-thumb img{transform:scale(1.04)}
-.vc-dur{position:absolute;right:8px;bottom:8px;padding:2px 7px;border-radius:6px;background:rgba(20,19,15,.82);color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums}
-.vc-play{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity .2s;background:rgba(20,19,15,.18)}
-.vc-link:hover .vc-play,.vc-link:focus-visible .vc-play{opacity:1}
-.vc-meta{display:flex;gap:6px;align-items:center}
-.vc-tag{display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700}
-.vc-basic{background:var(--ink);color:var(--brass-hi)}
-.vc-c4{background:#EFE8D3;color:#6E5718}
-.vc-app{background:#E3EEE6;color:#2E5A3B}
-.vc-code{font-size:13px;font-weight:700;color:var(--brass);font-variant-numeric:tabular-nums}
-.vc-q{font-size:17px;font-weight:700;line-height:1.45;letter-spacing:-0.03em}
-.vc-link:hover .vc-q{text-decoration:underline;text-underline-offset:3px}
-.vc-ans{font-size:14px;color:#4A473E;line-height:1.5}
-.vc-ans b{color:var(--brass);margin-right:5px}
-.vc-item{font-size:13px;color:var(--muted)}
-.vc-short{align-self:flex-start;display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:0 10px 0 8px;border-radius:999px;background:var(--stone);font-size:13px;font-weight:600;text-decoration:none;color:#4A473E}
-.vc-short:hover{background:#E8E6DF}
-.empty{padding:56px 0;text-align:center;color:var(--muted)}
-.empty[hidden]{display:none}
-.empty button{margin-top:14px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:transparent;font-weight:700;cursor:pointer}
-.outro{background:var(--ink);color:#fff;padding:64px 0}
-.outro-in{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:24px}
-.outro h2{font-size:clamp(24px,3vw,34px);font-weight:700;letter-spacing:-0.04em;line-height:1.3}
-.outro p{margin-top:8px;color:#BDB8A8}
-.outro .btn-line{background:transparent;color:#fff;border-color:rgba(255,255,255,.4)}
-.ft{padding:28px 0 40px;font-size:13px;color:var(--muted)}
-@media (max-width:1080px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
-@media (max-width:860px){.top-in{grid-template-columns:1fr}.grid{grid-template-columns:repeat(2,minmax(0,1fr))}.hd-nav{display:none}.hd .btn{margin-left:auto}}
-@media (max-width:560px){:root{--gut:20px}.bar{position:static}.search{flex-basis:100%}.bar-row .seg{flex:1 1 auto}.bar-row .seg button{flex:1}html{scroll-padding-top:84px !important}.grid{grid-template-columns:1fr}.top{padding-top:36px}.series{grid-template-columns:1fr 1fr;gap:10px}.sc{padding:16px}.sc-num{font-size:28px}}
-@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}.vc-thumb img{transition:none}}
-'''
-
-PAGE_JS = r'''
-(function(){
-const st={s:'all',ch:'all',q:'',sort:'code'};
-const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
-const cards=$$('.vc'),groups=$$('.grp'),flat=$('#flat');
-const order=new Map(cards.map((c,i)=>[c,i]));
-function chips(){
-  const vis=cards.filter(c=>st.s==='all'||c.dataset.s===st.s);
-  const counts={};vis.forEach(c=>counts[c.dataset.ch]=(counts[c.dataset.ch]||0)+1);
-  const opts=[['all','전체',vis.length]];
-  groups.forEach(g=>{if(counts[g.dataset.ch])opts.push([g.dataset.ch,g.dataset.label,counts[g.dataset.ch]])});
-  if(!opts.some(o=>o[0]===st.ch))st.ch='all';
-  $('#chips').innerHTML=opts.map(([k,l,n])=>`<button type="button" class="chip" data-chip="${k}" aria-pressed="${k===st.ch}">${l}<small>${n}</small></button>`).join('');
-}
-function apply(){
-  chips();
-  const q=st.q.trim().toLowerCase().split(/\s+/).filter(Boolean);
-  let shown=0;
-  cards.forEach(c=>{const ok=(st.s==='all'||c.dataset.s===st.s)&&(st.ch==='all'||c.dataset.ch===st.ch)&&q.every(w=>c.dataset.k.includes(w));c.hidden=!ok;if(ok)shown++;});
-  if(st.sort==='new'){
-    const list=cards.filter(c=>!c.hidden).sort((a,b)=>a.dataset.n-b.dataset.n);
-    flat.querySelector('.grid').append(...list);flat.hidden=false;groups.forEach(g=>g.hidden=true);
-  }else{
-    cards.slice().sort((a,b)=>order.get(a)-order.get(b)).forEach(c=>c._home.append(c));flat.hidden=true;
-    groups.forEach(g=>g.hidden=!g.querySelector('.vc:not([hidden])'));
-  }
-  $('#count').innerHTML=`<b>${shown}편</b>의 영상`+(st.q?` · “${st.q.replace(/[<>&"]/g,'')}” 검색 결과`:'');
-  $('#empty').hidden=shown>0;
-  $$('[data-series]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.series===st.s));
-  $$('[data-sort]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.sort===st.sort));
-  const u=new URL(location);['s','ch','q'].forEach(k=>{const v=st[k];if(v&&v!=='all')u.searchParams.set(k,v);else u.searchParams.delete(k)});history.replaceState(null,'',u);
-}
-cards.forEach(c=>c._home=c.parentElement);
-document.addEventListener('click',ev=>{
-  const s=ev.target.closest('[data-series]');if(s){st.s=s.dataset.series;st.ch='all';apply();return}
-  const ch=ev.target.closest('[data-chip]');if(ch){st.ch=ch.dataset.chip;apply();if(st.ch!=='all'&&st.sort==='code'){const g=document.querySelector(`.grp[data-ch="${st.ch}"]`);if(g)g.scrollIntoView({block:'start'})}return}
-  const o=ev.target.closest('[data-sort]');if(o){st.sort=o.dataset.sort;apply();return}
-  if(ev.target.closest('#reset')){st.s='all';st.ch='all';st.q='';$('#q').value='';apply()}
-});
-let t;$('#q').addEventListener('input',ev=>{clearTimeout(t);t=setTimeout(()=>{st.q=ev.target.value;apply()},150)});
-const p=new URLSearchParams(location.search);
-if(['c4','basic','app'].includes(p.get('s')))st.s=p.get('s');
-if(p.get('ch'))st.ch=p.get('ch');
-if(p.get('q')){st.q=p.get('q');$('#q').value=st.q}
-apply();
-})();
-'''
-
+def tiles(videos):
+    result=[]
+    for s,(name,label,cycle,color,tint,path) in COURSES.items():
+        count=sum(v['s']==s for v in videos)
+        result.append(f'<a class="course" data-key="{s}" style="--tone:{color};--wash:{tint}" href="videos.html?s={s}"><svg viewBox="0 0 38 38" aria-hidden="true"><path d="{path}"/></svg><span><strong>{label} {cycle}</strong><small>강의 {count}편</small></span><i aria-hidden="true">↗</i></a>')
+    return ''.join(result)
 
 def build_videos_page(videos):
-    total = len(videos)
-    n_sh = sum(1 for v in videos if v.get('sh'))
-    cnt = {s: sum(1 for v in videos if v['s'] == s) for s in SERIES}
-    groups_html = []
-    for s in ('basic', 'c4', 'app'):
-        chs = sorted({v['ch'] for v in videos if v['s'] == s}, key=lambda x: -1 if x == 'app' else x)
-        for ch in chs:
-            items = sorted([v for v in videos if v['s'] == s and v['ch'] == ch], key=code_key)
-            name, pl = CHAPTERS[s].get(ch, ('', ''))
-            label = (f'{SERIES[s]["short"]} {ch}장' if isinstance(ch, int) and ch > 0 else name)
-            num = f'<span>{SERIES[s]["short"]} {ch}장</span>' if isinstance(ch, int) and ch > 0 else f'<span>{SERIES[s]["short"]}</span>'
-            first = items[0]['id']
-            pl_link = (f'<a class="grp-pl" href="https://www.youtube.com/watch?v={first}&amp;list={pl}" target="_blank" rel="noopener">'
-                       f'{yt_icon(16)}재생목록으로 이어 보기</a>') if pl else ''
-            groups_html.append(
-                f'<section class="grp" data-ch="{s}-{ch}" data-label="{e(label)}" aria-labelledby="g-{s}-{ch}">'
-                f'<div class="grp-hd"><h2 id="g-{s}-{ch}">{num}{e(name)}<small>{len(items)}편</small></h2>{pl_link}</div>'
-                f'<div class="grid">{"".join(card(v) for v in items)}</div></section>')
-    ld = {
-        '@context': 'https://schema.org', '@type': 'CollectionPage', 'name': '의료기관 인증 영상 라이브러리',
-        'url': SITE + 'videos.html', 'inLanguage': 'ko',
-        'publisher': {'@type': 'Organization', 'name': '늘품컨설팅', 'url': SITE, 'sameAs': [CHANNEL_URL]},
-        'mainEntity': {'@type': 'ItemList', 'numberOfItems': total, 'itemListElement': [
-            {'@type': 'ListItem', 'position': i + 1, 'url': f'https://www.youtube.com/watch?v={v["id"]}',
-             'name': (f'[{SERIES[v["s"]]["short"]} {v["c"]}] ' if v['c'] else '') + v['q']}
-            for i, v in enumerate(sorted(videos, key=lambda v: v['n']))]},
-    }
-    head_title = '의료기관 인증 영상 라이브러리 | 4주기 요양병원·기본인증제 | 늘품컨설팅'
-    desc = (f'4주기 요양병원 인증 기본강의 {cnt["c4"]}편, 기본인증제 조사항목·규정 핵심 정리 {cnt["basic"]}편. '
-            '조사위원이 실제로 묻는 질문을 기준 번호와 장별로 골라 유튜브에서 바로 보세요.')
-    return f'''<!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{e(head_title)}</title>
-<meta name="description" content="{e(desc)}">
-<link rel="canonical" href="{SITE}videos.html">
-<meta property="og:type" content="website">
-<meta property="og:title" content="의료기관 인증 영상 라이브러리 | 늘품컨설팅">
-<meta property="og:description" content="{e(desc)}">
-<meta property="og:url" content="{SITE}videos.html">
-<meta property="og:image" content="https://i.ytimg.com/vi/{sorted(videos, key=lambda v: v['n'])[0]['id']}/hqdefault.jpg">
-<meta property="og:locale" content="ko_KR">
-<link rel="icon" href="favicon.png">
-<link rel="preconnect" href="https://i.ytimg.com">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<style>{PAGE_CSS}</style>
-<script type="application/ld+json">{json.dumps(ld, ensure_ascii=False)}</script>
-</head>
-<body>
-<header class="hd"><div class="wrap hd-in">
-  <a href="./" aria-label="늘품컨설팅 홈으로"><img src="neulpum-logo.png" alt="늘품 NEULPUM Medical Total Solutions"></a>
-  <nav class="hd-nav" aria-label="주요 메뉴"><a href="./#services">컨설팅 서비스</a><a href="./#basic">기본인증</a><a href="./#contact">상담 신청</a></nav>
-  <a class="btn btn-sub" href="{SUB_URL}" target="_blank" rel="noopener">{yt_icon(18)}채널 구독하기</a>
-</div></header>
-<main>
-<section class="top"><div class="wrap top-in">
-  <div>
-    <h1>영상으로 보는<br>의료기관 인증 기준</h1>
-    <p class="top-lead">조사위원이 실제로 묻는 질문을 기준별 10분 안팎의 영상으로 정리했습니다. 기준 번호나 궁금한 내용으로 찾아 유튜브에서 바로 보세요.</p>
-    <div class="top-cta">
-      <a class="btn btn-sub" href="{SUB_URL}" target="_blank" rel="noopener">{yt_icon(20)}유튜브 채널 구독하기</a>
-      <a class="btn btn-line" href="{CHANNEL_URL}/playlists" target="_blank" rel="noopener">재생목록 전체 보기</a>
-    </div>
-  </div>
-  <div class="series" role="group" aria-label="시리즈 선택">
-    <button type="button" class="sc" data-series="basic" aria-pressed="false"><span class="sc-num">{cnt["basic"]}<small>편</small></span><b>기본인증제<br>조사항목·규정 핵심 정리</b><span>2026년 11월 시행 기본인증 대비</span></button>
-    <button type="button" class="sc" data-series="c4" aria-pressed="false"><span class="sc-num">{cnt["c4"]}<small>편</small></span><b>4주기 요양병원<br>인증 기본강의</b><span>기준별 Q&amp;A 강의</span></button>
-  </div>
-</div></section>
+    page=(ROOT/'scripts/library.html').read_text(encoding='utf8')
+    chapters={s:{str(k):v[0] for k,v in c.items()} for s,c in CHAPTERS.items()}
+    for v in videos: chapters[v['s']].setdefault(str(v['ch']),'')
+    ordered=sorted(videos,key=code_key)
+    tags={'COURSES':tiles(videos),'CHAPTERS':json.dumps(chapters,ensure_ascii=False),'CARDS':'\n'.join(card(v) for v in ordered),
+          'COUNT':str(sum(v['s'] in COURSES for v in videos)),'CHANNEL':CHANNEL_URL,'SUB':SUB_URL,'YT':yt_icon(19),'TILES':TILES}
+    for k,v in tags.items(): page=page.replace('@@'+k+'@@',v)
+    return page
 
-<div class="bar"><div class="wrap bar-in">
-  <div class="bar-row">
-    <label class="search"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="예) 낙상, 손위생, 동의서, 7.3" aria-label="영상 검색"></label>
-    <div class="seg" role="group" aria-label="시리즈"><button type="button" data-series="all" aria-pressed="true">전체</button><button type="button" data-series="basic" aria-pressed="false">기본인증제</button><button type="button" data-series="c4" aria-pressed="false">4주기 요양병원</button></div>
-    <div class="seg" role="group" aria-label="정렬"><button type="button" data-sort="code" aria-pressed="true">기준 순서</button><button type="button" data-sort="new" aria-pressed="false">최신순</button></div>
-  </div>
-  <div class="chips" id="chips" role="group" aria-label="장 선택"></div>
-</div></div>
+TILES="""
+.course-row{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:36px}
+.course-row .course{position:relative;display:flex;align-items:center;gap:14px;padding:24px 17px;background:white;border:1px solid #e1e5e6;border-radius:16px;color:#182c36;text-decoration:none;transition:.18s;line-height:1.4}
+.course-row .course:hover,.course-row .course[aria-current]{border-color:var(--tone);box-shadow:0 5px 16px #1333450c;transform:translateY(-2px)}
+.course-row .course[aria-current]{background:var(--wash);box-shadow:inset 0 0 0 1px var(--tone)}
+.course-row svg{box-sizing:border-box;width:51px;height:51px;flex:none;background:var(--wash);color:var(--tone);padding:10px;stroke:currentColor;stroke-width:2;fill:none;stroke-linejoin:round;stroke-linecap:round;border-radius:15px}
+.course-row strong{display:block;letter-spacing:-.045em;font-size:clamp(16px,1.35vw,19px);font-weight:740;word-break:keep-all}
+.course-row small{display:block;margin-top:4px;color:var(--tone);font-size:14px;font-weight:600}
+.course-row i{position:absolute;right:13px;top:9px;color:var(--tone);font:18px Arial}
+@media(max-width:1120px){.course-row{grid-template-columns:1fr 1fr}}
+@media(max-width:650px){.course-row{gap:9px;margin-bottom:24px}.course-row .course{padding:14px 11px;gap:8px;flex-direction:column;align-items:start;border-radius:13px}.course-row svg{width:37px;height:37px;padding:6px;border-radius:11px}.course-row strong{font-size:clamp(13px,3.7vw,16px)}.course-row small{font-size:13px;margin:2px 0 0}}
+"""
 
-<div class="res"><div class="wrap">
-  <p class="res-count" id="count" aria-live="polite"><b>{total}편</b>의 영상 · 쇼츠 요약 {n_sh}편</p>
-  <section class="grp" id="flat" hidden aria-label="최신순"><div class="grid"></div></section>
-  {"".join(groups_html)}
-  <div class="empty" id="empty" hidden><p>찾는 영상이 없습니다. 다른 단어로 검색하거나 필터를 해제해 보세요.</p><button type="button" id="reset">필터 해제</button></div>
-</div></div>
-
-<section class="outro"><div class="wrap outro-in">
-  <div><h2>새 강의가 올라오면 바로 알려 드릴게요</h2><p>채널을 구독하고 알림을 켜 두시면 기준별 새 영상을 가장 먼저 받아 볼 수 있습니다.</p></div>
-  <div class="top-cta" style="margin-top:0">
-    <a class="btn btn-sub" href="{SUB_URL}" target="_blank" rel="noopener">{yt_icon(20)}채널 구독하기</a>
-    <a class="btn btn-line" href="./#contact">인증 컨설팅 상담 신청</a>
-  </div>
-</div></section>
-</main>
-<footer class="ft"><div class="wrap">© NEULPUM Consulting · <a href="./">npconsulting.biz</a> · 유튜브 <a href="{CHANNEL_URL}" target="_blank" rel="noopener">의료기관 인증 스토리</a></div></footer>
-<script>{PAGE_JS}</script>
-</body>
-</html>
-'''
-
-
-# ---------------------------------------------------------------- index.html teaser
 TEASER_CSS = r'''
 .vt{background:var(--stone,#F2F2EF)}
 .vt-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:end;gap:20px 48px;margin-bottom:40px}
@@ -418,7 +214,7 @@ TEASER_CSS = r'''
 .vt .vc-link:hover .vc-play{opacity:1}
 .vt .vc-meta{display:flex;gap:6px;align-items:center}
 .vt .vc-tag{display:inline-flex;align-items:center;min-height:22px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:700}
-.vt .vc-basic{background:#1F1D17;color:#D2B65C}.vt .vc-c4{background:#EFE8D3;color:#6E5718}.vt .vc-app{background:#E3EEE6;color:#2E5A3B}
+.vt .vc-acute{background:#e6f0fc;color:#235aa1}.vt .vc-rehab{background:#f0ecfc;color:#5d4a9e}.vt .vc-basic{background:#1F1D17;color:#D2B65C}.vt .vc-c4{background:#EFE8D3;color:#6E5718}.vt .vc-app{background:#E3EEE6;color:#2E5A3B}
 .vt .vc-code{font-size:13px;font-weight:700;color:#93762A}
 .vt .vc-q{font-size:16px;font-weight:700;line-height:1.45;letter-spacing:-0.03em;color:#1F1D17}
 .vt .vc-ans{font-size:14px;color:#4A473E;line-height:1.5}.vt .vc-ans b{color:#93762A;margin-right:5px}
@@ -431,24 +227,20 @@ TEASER_CSS = r'''
 
 
 def build_teaser(videos):
-    cnt = {s: sum(1 for v in videos if v['s'] == s) for s in SERIES}
-    latest = sorted(videos, key=lambda v: v['n'])[:4]
+    latest = sorted((v for v in videos if v['s'] in COURSES), key=lambda v: v['n'])[:4]
     return f'''<!--VIDEOS-START-->
-<style>{TEASER_CSS}</style>
+<style>{TEASER_CSS}{TILES}</style>
 <section class="sec vt" id="videos">
   <div class="wrap">
     <div class="vt-head">
       <div><h2 class="h2">영상으로 보는<br>의료기관 인증 기준</h2>
-      <p>조사위원이 실제로 묻는 질문을 기준별 영상으로 정리했습니다. 늘품 유튜브 채널 '의료기관 인증 스토리'에서 무료로 보실 수 있습니다.</p></div>
+      <p>우리 병원에 맞는 과정을 선택하고 장별·기준별 무료 강의를 만나보세요.</p></div>
       <div class="vt-cta">
         <a class="btn vt-sub" href="{SUB_URL}" target="_blank" rel="noopener">{yt_icon(20)}채널 구독하기</a>
-        <a class="btn btn-ink" href="videos.html">영상 {len(videos)}편 전체 보기</a>
+        <a class="btn btn-ink" href="videos.html">인증 강의 {sum(v["s"] in COURSES for v in videos)}편 보기</a>
       </div>
     </div>
-    <div class="vt-series">
-      <a class="vt-sc" href="videos.html?s=basic"><div><b>기본인증제<br>조사항목·규정 핵심 정리</b><span>1장~12장 · 2026년 11월 시행 대비</span></div><span class="vt-num">{cnt["basic"]}<small>편</small></span></a>
-      <a class="vt-sc" href="videos.html?s=c4"><div><b>4주기 요양병원<br>인증 기본강의</b><span>1장~12장 · 기준별 Q&amp;A</span></div><span class="vt-num">{cnt["c4"]}<small>편</small></span></a>
-    </div>
+    <div class="course-row">{tiles(videos)}</div>
     <div class="vt-latest"><h3>최근 올라온 영상</h3>
       <div class="vt-grid">{"".join(card(v) for v in latest)}</div>
     </div>
@@ -479,11 +271,7 @@ def main():
     before = DATA.read_text(encoding='utf-8')
     videos = json.loads(before)
     if '--offline' not in sys.argv:
-        try:
-            added = update_from_rss(videos)
-            print(f'새 영상 {added}편')
-        except Exception as ex:  # RSS 실패해도 페이지는 다시 만듭니다
-            print('RSS 확인 실패:', ex)
+        print('새 영상',update_from_rss(videos),'편')
     after = json.dumps(videos, ensure_ascii=False, indent=1)
     DATA.write_text(after, encoding='utf-8')
     (ROOT / 'videos.html').write_text(build_videos_page(videos), encoding='utf-8')
