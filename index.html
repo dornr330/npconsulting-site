@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>늘품컨설팅 | 의료기관 평가인증 컨설팅 전문업체</title>
-<meta name="description" content="늘품컨설팅은 의료기관 평가인증 컨설팅 전문업체입니다. 요양병원 4주기 본조사와 중간현장조사, 회복기 재활의료기관 2주기 인증, 기본인증제, 직원 교육과 인증 사후관리를 지원합니다.">
+<meta name="description" content="늘품컨설팅은 의료기관 평가인증 컨설팅 전문업체입니다. 요양병원 4주기, 1주기 기본인증제, 급성기병원 5주기, 회복기 재활의료기관 2주기 인증과 중간현장조사, 직원 교육, 인증 사후관리를 지원합니다.">
 <meta property="og:type" content="website">
 <meta property="og:title" content="늘품컨설팅 | 의료기관 평가인증 컨설팅 전문업체">
 <meta property="og:description" content="늘품컨설팅은 의료기관 평가인증 컨설팅 전문업체입니다. 병원별 규정 정비부터 직원 교육, 현장조사 준비와 인증 사후관리까지 함께합니다.">
@@ -118,6 +118,9 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 .phase ol li{display:flex;gap:11px;padding:7px 0;font-size:16px;line-height:1.55;color:#425773}
 .v-no{font-weight:600;font-size:15px;font-variant-numeric:tabular-nums;color:var(--accent)}
 .mid{margin-top:50px;display:grid;grid-template-columns:1fr 3fr;gap:28px;padding:28px 32px;background:var(--stone);align-items:center}
+.mid h3 span{display:inline-block;white-space:nowrap;color:#125cd8;font-weight:650;font-size:16px}
+@media(min-width:1241px){.mid h3 span{display:block;margin-top:3px}}
+@media(max-width:1240px){.mid h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 14px}}
 .mid h3{font-size:19px;letter-spacing:-.035em;line-height:1.5}
 .mid ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px}
 .mid li{font-size:16px;padding-left:20px;border-left:1px solid #cecec3;line-height:1.6}
@@ -171,6 +174,9 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 .form{background:var(--stone);padding:clamp(28px,3.2vw,50px);display:flex;flex-direction:column;gap:18px;border-radius:8px;min-width:0}
 .form h3{font-size:26px;font-weight:665;line-height:1.35;letter-spacing:-.047em;margin-bottom:7px}
 .f-row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.form{container-type:inline-size}
+@container (max-width:545px){.form .f-row:has(select){grid-template-columns:minmax(0,1fr)}}
+@container (max-width:264px){.form label select{padding-inline:7px;font-size:14px}}
 .form label{display:flex;flex-direction:column;gap:7px;font-size:15px;font-weight:620;min-width:0}
 .form input:not([type=checkbox]),.form select,.form textarea{width:100%;min-height:50px;padding:0 14px;border:1px solid #c5ccc4;background:white;border-radius:5px;font-weight:450;font-size:16px;min-width:0}
 .form textarea{min-height:116px;padding:12px 14px;resize:vertical}
@@ -292,7 +298,9 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
  .btn{font-size:15px;min-height:48px;padding-inline:16px}
 
  .svc h3{font-size:18px}
- .svc-top{gap:5px;flex-wrap:wrap}
+ .svc-top{gap:8px;align-items:flex-start}
+ .svc h3{text-wrap:balance;font-size:clamp(16px,4.55vw,18px)}
+ .svc-tag{padding-top:2px}
  .svc-tag{font-size:13px}
  .svc{grid-template-columns:24px 1fr;gap:12px}
  .svc p,.basic-pts p,.why-grid p,.app-feats p{font-size:15px}
@@ -317,7 +325,7 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
  .mid,.mid ul{grid-template-columns:1fr}
  .mid{padding:24px 18px;margin-top:34px}
  .mid h3{font-size:18px}
- .mid li{padding-left:0;border:none;display:grid;grid-template-columns:62px 1fr;gap:8px}
+ .mid li{padding-left:0;border:none;display:grid;grid-template-columns:70px minmax(0,1fr);gap:8px}
  #videos .vt-cta{gap:7px}
  #videos .vt-cta .btn{font-size:14px;padding-inline:12px;gap:6px}
  #videos .vt-grid{grid-template-columns:1fr 1fr;gap:22px 12px}
@@ -561,7 +569,7 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 /* Accreditation consulting */
 .hero-scene{position:relative;isolation:isolate;overflow:hidden;background:linear-gradient(135deg,#f6fbff 0%,#eff7ff 45%,#eaf5fb 100%)}
 .review-photo{position:absolute;inset:0 0 0 auto;height:100%;width:auto;max-width:none;z-index:-1;object-fit:cover;object-position:100% 24%;pointer-events:none;
-  mask-image:linear-gradient(90deg,transparent 0%,#0002 14%,#000e 41%,#000 51%)}
+  mask-image:linear-gradient(90deg,transparent 0%,#0002 14%,#000 41%)}
 .hero-scene .wrap{display:flex;align-items:center;min-height:clamp(526px,44.6vw,684px)}
 .hero-copy{padding-block:60px;min-width:0}
 .hero .eyebrow{font:700 clamp(17px,1.38vw,21px)/1.4 "Pretendard Variable",Pretendard,"Malgun Gothic",sans-serif;letter-spacing:-.025em;gap:13px;margin-bottom:23px;color:#1260d0}
@@ -578,13 +586,14 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 .hd-cta .btn-ink{white-space:nowrap}
 .offer-intro .h2{font-size:clamp(31px,2.86vw,42px)}
 @media(min-width:801px){
- .svc{padding-block:clamp(24px,2.04vw,33px)}
- .offer-intro img,.offer-intro:after{aspect-ratio:1.8}
+ .svc{padding-block:clamp(19px,1.59vw,25px)}
+ .offer-intro img{aspect-ratio:1.52}
  .offer-intro img{margin-top:30px}
 }
 @media(min-width:1670px){
- .review-photo{right:calc(50% - 832px);mask-image:linear-gradient(90deg,transparent,#0002 14%,#000 43%,#000 89%,transparent)}
+ .review-photo{width:min(50vw + 390px,1520px);right:max(0px,50% - 1130px);object-position:100% 60%}
 }
+@media(min-width:2261px){.review-photo{mask-image:linear-gradient(90deg,transparent,#0002 14%,#000 41%,#000 95%,transparent)}}
 @media(max-width:1150px){
  .hero-scene .wrap{min-height:47vw}
  .hero-copy{padding-block:65px}
@@ -598,7 +607,7 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 }
 @media(min-width:801px) and (max-width:1050px){
  .offer-intro .h2{font-size:clamp(25px,2.62vw,30px)}
- .offer-intro img,.offer-intro:after{aspect-ratio:.98}
+ .offer-intro img{aspect-ratio:.98}
 }
 @media(max-width:960px){
  .hero h1{font-size:5.18vw}
@@ -619,7 +628,7 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
  .hero-lead{margin-top:16px;line-height:1.6;font-size:clamp(14px,3.86vw,18px)}
  .hero-actions{margin:23px auto 0;display:grid;grid-template-columns:1.1fr 1fr;max-width:360px;gap:9px}
  .hero-actions .btn{font-size:15px;min-height:49px;padding-inline:7px;gap:7px}
- .review-photo{position:static;order:2;display:block;width:100%;max-width:100%;height:clamp(251px,73vw,403px);margin-top:20px;object-position:94% 19%;mask-image:linear-gradient(180deg,transparent 0%,#000 8%)}
+ .review-photo{position:static;order:2;display:block;width:100%;max-width:100%;height:clamp(251px,73vw,444px);margin-top:20px;object-position:98% 55%;mask-image:linear-gradient(180deg,transparent 0%,#000 8%)}
 }
 @media(max-width:400px){
  .hd-logo img{width:120px}
@@ -646,10 +655,7 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 .record a{border-left:1px solid #d7e2f0;padding:12px 0 12px 4%;gap:15px;color:var(--blue);font-size:17px;font-weight:640}
 .record a .arrow{transform:rotate(-45deg)}
 .record a:hover .arrow{transform:translate(3px,-3px) rotate(-45deg)}
-.offer-intro img,.stmt-img img{border-radius:16px;filter:saturate(.83)}
-.stmt-img{position:relative}
-.offer-intro:after,.stmt-img:after{content:"";pointer-events:none;position:absolute;inset:0;background:#cce9ff50;mix-blend-mode:color;border-radius:16px}
-.offer-intro:after{top:auto;bottom:0;aspect-ratio:1.64;width:100%}
+.offer-intro img,.stmt-img img{border-radius:16px}
 .bdg,.c-rows dt svg{color:#1466ef}
 .svc-grid{border-color:#163766}
 .svc .bdg,.why-grid .bdg,.basic-pts .bdg{color:#1466ef}
@@ -696,7 +702,6 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
  .facts li span{font-size:clamp(12px,2.67vw,14px)}
  .record a{padding:14px 0 0;margin-top:19px;justify-content:center;border-left:none;border-top:1px solid #dae5f1;font-size:15px}
  .offer-intro{position:static}
- .offer-intro:after{display:none}
 }
 
 @media(max-width:640px){
@@ -936,7 +941,7 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 <main id="main-content">
 <section class="hero" aria-labelledby="intro-title">
   <div class="hero-scene">
-    <img class="review-photo" src="assets/accreditation-review.svg" width="1672" height="941" fetchpriority="high" alt="컨설턴트와 간호사가 병원 현장에서 평가인증 점검표를 검토하는 예시 이미지">
+    <img class="review-photo" src="assets/neulpum-portfolio.svg" width="1672" height="941" fetchpriority="high" alt="늘품컨설팅 의료기관 평가인증 자료집과 펜">
     <div class="wrap">
       <div class="hero-copy">
         <p class="eyebrow">늘품컨설팅</p>
@@ -967,12 +972,14 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
     <div class="offer">
       <div class="offer-intro"><div><p class="eyebrow">컨설팅 서비스</p><h2 class="h2">본조사부터 사후관리까지,<br>인증의 전 과정을 함께합니다</h2></div>
         <p class="lead">병원의 인증 일정과 준비 상황에 맞춰<br>단계별 컨설팅과 교육을 진행합니다.</p>
-        <img src="img-check.webp" alt="병원 현장에서 점검표를 작성하는 모습" width="905" height="509" loading="lazy">
+        <img src="assets/ward-station.svg" alt="병동 간호 스테이션과 복도" width="1152" height="648" loading="lazy">
       </div>
     <ul class="svc-grid">
-        <li class="svc"><span class="bdg"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M16 4.5h1.5a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2H8"/><path d="m9 14 2.2 2.2L15.5 12"/></svg></span><div><div class="svc-top"><h3>4주기 본조사 컨설팅</h3><span class="svc-tag">12회 방문</span></div><p>규정집을 정비하고 직원을 교육합니다. 본조사 전에는 현장·서식·차트를 최종 점검하고 조사실을 준비합니다.</p></div></li>
-        <li class="svc"><span class="bdg"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16.5" rx="2.2"/><path d="M16 2.5v4M8 2.5v4M3.5 10h17"/><path d="m9 15.5 2 2 4-4"/></svg></span><div><div class="svc-top"><h3>중간현장조사 컨설팅</h3><span class="svc-tag">4회 방문</span></div><p>미비 자료와 지표·회의록을 정리하고 조사실 서류를 준비합니다.</p></div></li>
+        <li class="svc"><span class="bdg"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="2.5" width="8" height="4" rx="1.2"/><path d="M16 4.5h1.5a2 2 0 0 1 2 2V20a2 2 0 0 1-2 2h-11a2 2 0 0 1-2-2V6.5a2 2 0 0 1 2-2H8"/><path d="m9 14 2.2 2.2L15.5 12"/></svg></span><div><div class="svc-top"><h3>4주기 본조사 컨설팅</h3><span class="svc-tag">12회 방문</span></div><p>규정집을 정비하고 직원을 교육합니다. 현장·서식·차트를 최종 점검하고 조사실을 준비합니다.</p></div></li>
+        <li class="svc"><span class="bdg"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 2 8 3v6c0 5-3.4 8.5-8 11-4.6-2.5-8-6-8-11V5z"/><path d="m8.5 11.6 2.2 2.2 4.9-5"/></svg></span><div><div class="svc-top"><h3>1주기 기본인증제 본조사 컨설팅</h3><span class="svc-tag">12회 방문</span></div><p>환자안전·의약품·감염관리 기준에 맞춰 규정과 서식을 정비합니다.</p></div></li>
+        <li class="svc"><span class="bdg"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 21h20M5 21V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v17M9.5 21v-5h5v5M12 5v5m-2.5-2.5h5M8 13h1m2.5 0h1m2.5 0h1"/></svg></span><div><div class="svc-top"><h3>급성기병원 5주기 컨설팅</h3><span class="svc-tag">일정 사후협의</span></div><p>급성기병원 인증 기준에 따라 부서별로 현장조사를 준비합니다.</p></div></li>
         <li class="svc"><span class="bdg"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.4 13.6c1.4-1.4 2.6-3 2.6-5.1A5.4 5.4 0 0 0 16.6 3c-1.8 0-3 .6-4.6 2.1C10.4 3.6 9.2 3 7.4 3A5.4 5.4 0 0 0 2 8.5c0 2.1 1.2 3.7 2.6 5.1L12 21z"/><path d="M3.5 11.5h5l1.2-2.2 2.3 5 2-6.5 1.6 3.7h5"/></svg></span><div><div class="svc-top"><h3>회복기 재활의료기관 인증</h3><span class="svc-tag">2주기</span></div><p>회복기 재활의료기관 2주기 인증 기준에 맞춰 현장조사를 준비합니다.</p></div></li>
+        <li class="svc"><span class="bdg"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="16.5" rx="2.2"/><path d="M16 2.5v4M8 2.5v4M3.5 10h17"/><path d="m9 15.5 2 2 4-4"/></svg></span><div><div class="svc-top"><h3>중간현장조사 컨설팅</h3><span class="svc-tag">2~4회 방문</span></div><p>미비 자료와 지표·회의록을 정리하고 조사실 서류를 준비합니다.</p></div></li>
         <li class="svc"><span class="bdg"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 12a8.5 8.5 0 1 0 2.5-6"/><path d="M3.5 3.5V8H8"/><path d="M12 7.5V12l3 2"/></svg></span><div><div class="svc-top"><h3>인증 사후관리</h3><span class="svc-tag">1·3년차</span></div><p>1년차·3년차 자체조사를 함께 진행해 인증 수준을 유지합니다.</p></div></li>
         <li class="svc"><span class="bdg"><svg class="ic" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.5 3.5h19"/><path d="M20.5 3.5v10a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2v-10"/><path d="m7.5 21 4.5-5.5 4.5 5.5"/><path d="M8 11l2.5-2.5 2 2L16 7"/></svg></span><div><div class="svc-top"><h3>직원 교육 · 집체 교육</h3><span class="svc-tag">맞춤 교육</span></div><p>조사위원 예상 질문으로 부서와 직군에 맞춘 교육을 직접 진행합니다.</p></div></li>
     </ul>
@@ -980,8 +987,8 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
     <article class="basic" id="basic" aria-labelledby="basic-title">
       <div class="basic-copy">
         <p class="basic-tag">2026년 11월 시행 · 지역 중소병원</p>
-        <h3 id="basic-title">기본인증제 컨설팅</h3>
-        <p>환자안전·의약품·감염관리를 중심으로 병원에 필요한 규정과 서식을 정리하고, 부서별로 현장조사를 준비합니다.</p>
+        <h3 id="basic-title">1주기 기본인증제 컨설팅</h3>
+        <p>총 12회 방문을 통해 병원에 맞는 규정과 서식을 정비하고, 부서별 현장 점검과 직원 교육을 진행합니다.</p>
         <a class="btn btn-brass" href="#contact">인증 컨설팅 상담 <svg class="arrow" aria-hidden="true" width="21" height="16" viewBox="0 0 24 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M1 8h21m-7-7 7 7-7 7"/></svg></a>
       </div>
       <ul class="basic-pts">
@@ -997,7 +1004,7 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
 <section class="sec story" id="why" aria-labelledby="why-title">
   <div class="wrap">
     <div id="about">
-      <div class="stmt-img"><img src="img-meeting.webp" alt="병원 회의실에서 진행하는 컨설팅 미팅" width="905" height="509" loading="lazy"></div>
+      <div class="stmt-img"><img src="assets/consultation-space.svg" alt="컨설팅 자료가 놓인 회의실" width="1152" height="648" loading="lazy"></div>
       <div class="story-copy">
         <h2 id="why-title" class="eyebrow">늘품 소개</h2>
         <q>고객이 원하는 것을 해주는 건 대행이지만, 필요한 것을 찾아주는 것이 진정한 컨설팅입니다.</q>
@@ -1043,8 +1050,8 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
         </div>
     </div>
     <div class="mid">
-      <h3>중간현장조사 컨설팅 · 4회 방문</h3>
-      <ul><li><span>1회차</span>규정·서식·지표 확인</li><li><span>2–3회차</span>미비 자료 · 지표/회의록 정리</li><li><span>4회차</span>라운딩 · 조사실 서류 준비</li></ul>
+      <h3>중간현장조사 컨설팅 <span>2~4회 방문</span></h3>
+      <ul><li><span>현황 파악</span>규정·서식·지표 확인</li><li><span>자료 보완</span>미비 자료와 지표·회의록 정리</li><li><span>조사 준비</span>현장 라운딩과 조사실 서류 준비</li></ul>
     </div>
   </div>
 </section>
@@ -1190,7 +1197,7 @@ a:hover>.arrow,button:hover>.arrow{transform:translateX(4px)}
       </div>
       <div class="f-row">
         <label>연락처<input type="tel" name="tel" required></label>
-        <label>상담 분야<select name="field"><option>인증 컨설팅 상담</option><option>4주기 본조사 컨설팅</option><option>중간현장조사 컨설팅</option><option>회복기 재활의료기관 2주기 인증</option><option>기본인증제 컨설팅</option><option>인증 사후관리</option><option>직원 교육 · 집체 교육</option><option>손위생 모니터링 앱 도입</option><option>기타 / 미정</option></select></label>
+        <label>상담 분야<select name="field"><option>인증 컨설팅 상담</option><option>4주기 본조사 컨설팅</option><option>1주기 기본인증제 본조사 컨설팅</option><option>급성기병원 5주기 컨설팅</option><option>회복기 재활의료기관 2주기 인증</option><option>중간현장조사 컨설팅</option><option>인증 사후관리</option><option>직원 교육 · 집체 교육</option><option>손위생 모니터링 앱 도입</option><option>기타 / 미정</option></select></label>
       </div>
       <label>문의 내용<textarea name="msg" rows="3" placeholder="인증 예정 시기, 병상 규모, 현재 준비 상황을 적어 주세요."></textarea></label>
       <label class="f-agree"><input type="checkbox" name="agree" required>개인정보 수집·이용에 동의합니다. (필수)</label>
